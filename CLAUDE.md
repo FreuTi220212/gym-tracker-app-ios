@@ -22,8 +22,9 @@ It replaced a SwiftUI version on 2026-12-24, because that had no live reload on 
   Unreadable data is copied aside, never lost. Import keeps the old state as `gym-data-before-import.json`.
 - `src/storage.ts` - files, share sheet, file picker. `src/rest.ts` - local notification when the rest is over.
 - `src/syncRules.ts` - sync rules without network (tested), `src/sync.ts` - requests, timing, status. `src/secret.ts` - the sync code in the keychain.
-- `src/exercises.json` - 897 exercises from free-exercise-db (Unlicense). Rebuild: `python tools/make-library.py <dist/exercises.json>`.
-  IDs stay stable. Existing installs only get the seed on first start.
+- `src/exercises.json` - 1410 exercises: 897 from free-exercise-db (Unlicense), 513 from MoveKit (CC BY 4.0, **credit in More and README must stay**, no
+  instructions). `aliases` are other names for the search. Rebuild: see `tools/make-library.py`. IDs stay stable.
+  Existing data gets the exercises of a newer library once (`addNewDefaults`, `LIBRARY`), with sync on only after the first sync.
 - `src/theme.ts`, `src/ui.tsx` - look and shared parts. `src/screens/` - one file per screen or sheet.
 
 ## Sync

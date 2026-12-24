@@ -77,7 +77,7 @@ export function MoreScreen() {
         <Row title="Export backup" accent onPress={exportBackup} />
         <Row title="Import backup" accent onPress={importBackup} />
       </Group>
-      <Group footer="Exercise library: free-exercise-db, public domain">
+      <Group footer="Exercise data by free-exercise-db (public domain) and MoveKit (movekit.com), licensed under CC BY 4.0, adapted">
         <Row title="Version" value={Constants.expoConfig?.version ?? ''} />
       </Group>
     </Screen>

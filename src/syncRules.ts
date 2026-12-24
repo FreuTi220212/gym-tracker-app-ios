@@ -3,7 +3,7 @@
  * every record as the server has it (`base`), so changes and deletions are found by comparing. No screen has to know about the sync.
  * The app's default templates and exercises are records like all others. The running workout and the chosen gym stay on the device.
  */
-import { decode, type AppData } from './model.ts';
+import { byName, decode, type AppData } from './model.ts';
 
 const KINDS = ['gyms', 'templates', 'exercises', 'workouts'] as const;
 type Kind = (typeof KINDS)[number];
@@ -99,7 +99,8 @@ export function join(d: AppData, answer: Answer, isDefault: (exerciseID: string)
     gymIDs: e.gymIDs.map(gymID).filter(id => id !== undefined),
     notes: Object.fromEntries(Object.entries(e.notes).flatMap(([id, note]) => { const to = gymID(id); return to ? [[to, note]] : []; })),
   }));
-  const data = checked({ ...d, active: d.active && move(d.active), selectedGymID: gymID(d.selectedGymID) ?? '' }, {
+  // The exercises of the server may be from an older library, so `library` starts again.
+  const data = checked({ ...d, library: undefined, active: d.active && move(d.active), selectedGymID: gymID(d.selectedGymID) ?? '' }, {
     gyms, templates: pick('templates'), exercises: add(pick('exercises'), own), workouts: add(pick('workouts'), d.workouts.map(move)),
   });
   return { data, state: { rev: answer.rev, base: Object.fromEntries(answer.changes.map(c => [c.k, hash(c.v)])) } };
@@ -116,8 +117,7 @@ function checked(d: AppData, lists: Partial<AppData>): AppData {
     const { gymID: _, ...rest } = t;
     return rest;
   });
-  const name = (e: Item & { name: string }) => e.name.toLowerCase();
-  next.exercises = [...next.exercises].sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+  next.exercises = byName(next.exercises);
   decode(JSON.stringify(next));
   return next;
 }

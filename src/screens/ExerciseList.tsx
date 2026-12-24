@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, View } from 'react-native';
 import * as m from '../model.ts';
-import { update, useData } from '../store';
+import { libraryItem, update, useData } from '../store';
 import { space } from '../theme.ts';
 import { Field, Group, IconButton, Pill, Row, s, Screen, Sheet, T, useAsk } from '../ui';
 
@@ -19,7 +19,7 @@ export function ExerciseList({ gymID, query, setQuery, onPress, header }: {
   const rows = useMemo(() => {
     const hits = d.exercises.filter(e =>
       (!muscle || e.muscle === muscle) && (!equipment || e.equipment === equipment)
-      && (!gymID || m.isAvailable(e, gymID)) && m.matches(e, query));
+      && (!gymID || m.isAvailable(e, gymID)) && m.matches(e, query, libraryItem.get(e.id)?.aliases));
     const used = m.usedExerciseIDs(d);
     const mine = hits.filter(e => used.has(e.id));
     const others = hits.filter(e => !used.has(e.id));

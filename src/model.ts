@@ -41,10 +41,16 @@ export type AppData = {
   active?: Workout;
   selectedGymID: string;
   restEnd?: string;
+  /** Version of the exercise library whose exercises were already added. Missing = 1. Stays on the device. */
+  library?: number;
 };
 
 export type LibraryItem = {
   id: string; name: string; muscle: string; secondary: string[]; equipment: string; steps: string[];
+  /** Other names, only for the search. */
+  aliases?: string[];
+  /** Library version that brought this exercise. Missing = 1. */
+  since?: number;
 };
 
 export type LastResult = { sets: SetEntry[]; date: string; gymName: string; sameGym: boolean };
@@ -70,10 +76,10 @@ const doneSetsOf = (w: Workout) => w.entries.flatMap(e => e.sets).filter(s => s.
 export const doneSets = (w: Workout) => doneSetsOf(w).length;
 export const volume = (w: Workout) => doneSetsOf(w).reduce((sum, s) => sum + (s.weight ?? 0) * (s.reps ?? 0), 0);
 
-/** Every word must appear in the name, muscle or equipment, in any order ("press dumbbell"). */
-export function matches(e: Exercise, query: string): boolean {
+/** Every word must appear in the name, another name, muscle or equipment, in any order ("press dumbbell"). */
+export function matches(e: Exercise, query: string, aliases: string[] = []): boolean {
   const plain = (text: string) => text.toLowerCase().replaceAll('-', ' ');
-  const text = plain(`${e.name} ${e.muscle} ${e.equipment}`);
+  const text = plain(`${e.name} ${e.muscle} ${e.equipment} ${aliases.join(' ')}`);
   return plain(query).split(/\s+/).every(word => text.includes(word));
 }
 
@@ -320,7 +326,29 @@ export function seed(library: LibraryItem[]): AppData {
       return exercise ? [{ id: newID(), exerciseID: exercise.id, sets, repsMin, repsMax, rest }] : [];
     }),
   }));
-  return { version: 1, gyms, exercises, templates, workouts: [], selectedGymID: gyms[0].id };
+  return { version: 1, gyms, exercises, templates, workouts: [], selectedGymID: gyms[0].id, library: LIBRARY };
+}
+
+/** Raise it when `tools/make-library.py` adds exercises, and give those the new number as `since`. */
+export const LIBRARY = 2;
+
+/**
+ * Adds the exercises of a newer library to existing data, once. If another device already brought some of them over the sync,
+ * nothing is added, so exercises deleted there do not come back.
+ */
+export function addNewDefaults(d: AppData, library: LibraryItem[]): AppData {
+  const from = d.library ?? 1;
+  if (from >= LIBRARY) return d;
+  const fresh = library.filter(i => (i.since ?? 1) > from);
+  const known = new Set(d.exercises.map(e => e.id));
+  if (fresh.some(i => known.has(i.id))) return { ...d, library: LIBRARY };
+  const added = fresh.map(i => newExercise(i.name, i.muscle, i.equipment, i.id));
+  return { ...d, library: LIBRARY, exercises: byName([...d.exercises, ...added]) };
+}
+
+export function byName(list: Exercise[]): Exercise[] {
+  const name = (e: Exercise) => e.name.toLowerCase();
+  return [...list].sort((a, b) => (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
 }
 
 /** Reads saved data or a backup, also one from the old Swift app. Throws if it is something else. */

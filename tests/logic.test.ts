@@ -31,6 +31,27 @@ test('search ignores order and hyphens', () => {
   assert.ok(!m.matches(e, 'row'));
 });
 
+test('other names are found', () => {
+  const found = (query: string) => {
+    const names = new Map(library.map(i => [i.id, i.aliases]));
+    return seed().exercises.filter(e => m.matches(e, query, names.get(e.id))).map(e => e.name);
+  };
+  assert.ok(found('machine reverse fly').includes('Reverse Pec Deck'));
+  assert.ok(found('tricep pushdown').includes('Triceps Pushdown'));
+  assert.ok(found('bayesian curl').length > 0);
+});
+
+test('old data gets the new exercises once', () => {
+  const all = seed();
+  const isNew = new Set(library.filter(i => i.since === 2).map(i => i.id));
+  const old: m.AppData = { ...all, library: undefined, exercises: all.exercises.filter(e => !isNew.has(e.id)).slice(1) };
+  const next = m.addNewDefaults(old, library);
+  assert.equal(next.exercises.length, all.exercises.length - 1); // the deleted one stays deleted
+  assert.equal(m.addNewDefaults(next, library), next);
+  const partly = { ...old, exercises: [...old.exercises, all.exercises.find(e => isNew.has(e.id))!] };
+  assert.equal(m.addNewDefaults(partly, library).exercises.length, partly.exercises.length);
+});
+
 test('weights are prefilled from the same gym only', () => {
   let d = finished(finished(seed(), 0, 80, at(1000)), 1, 50, at(2000));
   const id = d.templates[0].items[0].exerciseID;

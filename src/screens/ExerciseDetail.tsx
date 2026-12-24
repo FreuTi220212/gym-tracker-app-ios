@@ -18,6 +18,7 @@ export function ExerciseDetail({ id, close }: { id: string; close: () => void })
           <Row title="Muscle" value={exercise.muscle} />
           {!!item?.secondary.length && <Row title="Also" value={item.secondary.join(', ')} />}
           <Row title="Equipment" value={exercise.equipment} />
+          {!!item?.aliases && <Row title="Other names" sub={item.aliases.join(', ')} />}
         </Group>
         <Group title="Possible at">
           {d.gyms.map(g => (

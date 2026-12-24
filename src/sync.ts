@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import * as secret from './secret';
 import * as storage from './storage';
-import { getData, libraryItem, loadedFromFile, onSaved, save, update } from './store';
+import { addDefaults, getData, libraryItem, loadedFromFile, onSaved, save, update } from './store';
 import { applyAnswer, changesOf, join, parseCode, type Answer, type Change, type SyncState } from './syncRules.ts';
 
 const FILE = 'gym-sync.json';
@@ -84,6 +84,7 @@ async function run(to: { url: string; key: string }) {
   // Data first: if the app dies in between, the same answer is simply applied again.
   if (next.data !== getData()) { update(() => next.data); save(); }
   if (answer.keys || answer.rev !== known.rev) remember(next.state);
+  addDefaults(); // only now it is known what the other devices have
 }
 
 /** One sync at a time. Changes made meanwhile are sent right after. */
@@ -120,7 +121,8 @@ export async function disconnect() {
   await secret.removeCode();
 }
 
-onSaved(() => { if (state && changesOf(getData(), state).length) syncNow(); });
+// Also after importing an old backup.
+onSaved(() => { if (!target) addDefaults(); else if (state && changesOf(getData(), state).length) syncNow(); });
 AppState.addEventListener('change', now => { if (now === 'active') syncNow(); });
 setInterval(() => { if (AppState.currentState === 'active') syncNow(); }, EVERY);
-syncNow();
+if (target) syncNow(); else addDefaults();

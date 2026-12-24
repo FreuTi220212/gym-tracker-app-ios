@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import library from './exercises.json';
-import { decode, seed, type AppData, type LibraryItem } from './model.ts';
+import { addNewDefaults, decode, seed, type AppData, type LibraryItem } from './model.ts';
 import * as storage from './storage';
 
 const FILE = 'gym-data.json';
@@ -69,6 +69,9 @@ export function save() {
   catch (error) { failed?.(`Saving failed: ${error instanceof Error ? error.message : error}`); return; }
   saved?.();
 }
+
+/** Does nothing if the data already has the newest exercise library. */
+export const addDefaults = () => update(d => addNewDefaults(d, library as LibraryItem[]));
 
 /** Replaces everything. The current state is kept in a separate file first. */
 export function restore(next: AppData) {
