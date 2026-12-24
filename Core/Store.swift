@@ -10,7 +10,7 @@ final class Store {
     @ObservationIgnored private let url: URL
     @ObservationIgnored private var pending: Task<Void, Never>?
 
-    static var defaultURL: URL {
+    nonisolated static var defaultURL: URL {
         URL.documentsDirectory.appending(path: "gym-data.json")
     }
 
