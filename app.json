@@ -7,7 +7,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
-    "platforms": ["ios", "web"],
+    "platforms": [
+      "ios",
+      "web"
+    ],
     "ios": {
       "bundleIdentifier": "com.freuti.gymtracker",
       "supportsTablet": false,
@@ -16,6 +19,10 @@
         "LSSupportsOpeningDocumentsInPlace": true
       }
     },
-    "plugins": ["expo-sharing", "expo-font"]
+    "plugins": [
+      "expo-sharing",
+      "expo-font",
+      "expo-secure-store"
+    ]
   }
 }

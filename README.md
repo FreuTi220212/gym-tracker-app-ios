@@ -1,7 +1,7 @@
 # Gym Tracker
 
 A simple gym log for the iPhone: several gyms with their own templates and weights, any split, 897 exercises, rest timer.
-Everything stays on the phone. No account, no limits.
+Works offline. No account, no limits. Optional sync between devices over your own server.
 
 - Develop: `npm install`, `npm start`, open in Expo Go
 - Test: `npm run check && npm test`

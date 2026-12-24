@@ -9,26 +9,39 @@ export const libraryItem = new Map((library as LibraryItem[]).map(i => [i.id, i]
 
 /** Shown once after the start if something was wrong with the saved data. */
 export let startProblem: string | undefined;
+/** False on the first start and after unreadable data. */
+export let loadedFromFile = false;
 let data = load();
 let timer: ReturnType<typeof setTimeout> | undefined;
+let saved: (() => void) | undefined;
 let failed: ((message: string) => void) | undefined;
 const listeners = new Set<() => void>();
 
 function load(): AppData {
   const raw = storage.read(FILE);
-  if (raw === undefined) return seed(library as LibraryItem[]);
+  if (raw === undefined) return fresh();
   try {
-    return decode(raw);
+    const saved = decode(raw);
+    loadedFromFile = true;
+    return saved;
   } catch {
     // Never overwrite data that could not be read: keep a copy first.
     const name = `gym-data-unreadable-${Date.now()}.json`;
     storage.write(name, raw);
     startProblem = `Your data could not be read. The old file is kept as ${name} in the Files app`;
-    return seed(library as LibraryItem[]);
+    return fresh();
   }
 }
 
+/** Saved at once, because its ids are random and must stay the same after a restart. */
+function fresh(): AppData {
+  const d = seed(library as LibraryItem[]);
+  try { storage.write(FILE, JSON.stringify(d)); } catch { /* the next save reports it */ }
+  return d;
+}
+
 export const getData = () => data;
+export const onSaved = (handler: () => void) => { saved = handler; };
 export const onSaveError = (handler: (message: string) => void) => { failed = handler; };
 
 export function useData(): AppData {
@@ -53,7 +66,8 @@ export function save() {
   clearTimeout(timer);
   timer = undefined;
   try { storage.write(FILE, JSON.stringify(data)); }
-  catch (error) { failed?.(`Saving failed: ${error instanceof Error ? error.message : error}`); }
+  catch (error) { failed?.(`Saving failed: ${error instanceof Error ? error.message : error}`); return; }
+  saved?.();
 }
 
 /** Replaces everything. The current state is kept in a separate file first. */

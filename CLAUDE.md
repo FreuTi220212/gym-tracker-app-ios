@@ -1,6 +1,6 @@
 # gym-tracker-app-ios
 
-iPhone gym log in React Native with Expo (SDK 58, TypeScript). No server, no account.
+iPhone gym log in React Native with Expo (SDK 58, TypeScript). Works offline, no account. Optional sync over the user's own server (`daily-sync-server`).
 Repo: `FreuTi220212/gym-tracker-app-ios` (public, so runners are free). Never commit training data or personal details.
 It replaced a SwiftUI version on 2026-12-24, because that had no live reload on Windows. Old code: git tag `swift-v1`.
 
@@ -12,7 +12,7 @@ It replaced a SwiftUI version on 2026-12-24, because that had no live reload on 
 - Browser: `npm run web`, or the preview server `gym-web` (port 8093). `*.web.ts` files are only for that.
 - Before every push: `npm run check` (types) and `npm test` (logic, Node's own test runner).
 - Add packages with `npx expo install <name>`. Only modules contained in Expo Go keep live reload working.
-- Expo Go and the installed app have separate data. Move it with More > Export/Import backup.
+- Expo Go and the installed app have separate data. More > Sync keeps them equal, Export/Import backup copies once.
 
 ## Parts
 
@@ -21,9 +21,22 @@ It replaced a SwiftUI version on 2026-12-24, because that had no live reload on 
 - `src/store.ts` - the one state. Saved to `gym-data.json` 0.4 s after a change and when the app leaves the foreground.
   Unreadable data is copied aside, never lost. Import keeps the old state as `gym-data-before-import.json`.
 - `src/storage.ts` - files, share sheet, file picker. `src/rest.ts` - local notification when the rest is over.
+- `src/syncRules.ts` - sync rules without network (tested), `src/sync.ts` - requests, timing, status. `src/secret.ts` - the sync code in the keychain.
 - `src/exercises.json` - 897 exercises from free-exercise-db (Unlicense). Rebuild: `python tools/make-library.py <dist/exercises.json>`.
   IDs stay stable. Existing installs only get the seed on first start.
 - `src/theme.ts`, `src/ui.tsx` - look and shared parts. `src/screens/` - one file per screen or sheet.
+
+## Sync
+
+- `POST /api/gym` with `{ since, changes }`, described in `daily-sync-server/CLAUDE.md`. Runs at the start, when the app opens, after each save and every 20 s.
+- Every gym, template, exercise and finished workout is one record, **also the defaults**. Deleting one really deletes it on the server and then on
+  the other devices; there is no list of deleted things (user request). The running workout and the chosen gym are not synced.
+- `gym-sync.json` holds the hash of each record as the server has it. Changes and deletions are found by comparing, so screens need no sync code.
+  **It must never be older than the data file is new:** with a fresh or replaced data file it is dropped, otherwise everything would count as deleted.
+- If two devices change the same record, the one that syncs last wins.
+- First connection: an empty server is filled. Otherwise its gyms, templates and exercises replace the local ones, workouts and own exercises are added,
+  gyms are matched by name. Before that the data is saved as `gym-data-before-sync.json`.
+- The code (`address#key`) comes from `daily-sync-server/gym-code.ps1`. **Never commit the address or the key**, the repo is public.
 
 ## Look
 

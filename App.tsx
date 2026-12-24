@@ -7,6 +7,7 @@ import { HistoryScreen } from './src/screens/History';
 import { MoreScreen } from './src/screens/More';
 import { WorkoutTab } from './src/screens/WorkoutTab';
 import { onSaveError, startProblem } from './src/store';
+import './src/sync';
 import { color, radius, space } from './src/theme.ts';
 import { DialogHost, Glass, Icon, s, T, useAsk, type IconName } from './src/ui';
 

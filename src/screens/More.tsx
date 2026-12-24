@@ -1,12 +1,15 @@
+import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as m from '../model.ts';
 import { getData, restore, update, useData } from '../store';
 import * as storage from '../storage';
+import { connect, disconnect, syncNow, useSyncStatus } from '../sync';
 import { Group, IconButton, Row, Screen, Title, useAsk } from '../ui';
 
 export function MoreScreen() {
   const d = useData();
   const ask = useAsk();
+  const sync = useSyncStatus();
   const tell = (error: unknown) =>
     ask({ title: 'Note', message: error instanceof Error ? error.message : String(error), actions: [], dismiss: 'OK' });
 
@@ -35,11 +38,24 @@ export function MoreScreen() {
       if (raw === undefined) return;
       const next = m.decode(raw);
       ask({
-        title: 'Replace all data?', message: 'The current data is kept as a file in the Files app',
+        title: 'Replace all data?', message: `The current data is kept as a file in the Files app${sync.on ? '. The backup also replaces the data on the server' : ''}`,
         actions: [{ label: 'Replace', run: () => { try { restore(next); } catch (error) { tell(error); } } }],
       });
     } catch (error) { tell(error); }
   };
+
+  const turnOn = () => ask({
+    title: 'Paste sync code?',
+    message: 'If the server already has data, its gyms, templates and exercises replace the ones here. Workouts and own exercises from both are kept',
+    actions: [{ label: 'Paste and connect', run: async () => {
+      try { await connect(await Clipboard.getStringAsync()); } catch (error) { tell(error); }
+    } }],
+  });
+  const turnOff = () => ask({
+    title: 'Turn off sync?', message: 'The data stays here and on the server',
+    actions: [{ label: 'Turn off', run: () => { disconnect().catch(tell); } }],
+  });
+  const time = sync.last?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   return (
     <Screen>
@@ -51,7 +67,13 @@ export function MoreScreen() {
         ))}
         <Row title="Add gym" accent onPress={() => nameDialog('New gym', '', 'Add', name => update(x => m.addGym(x, name)))} />
       </Group>
-      <Group title="Data" footer="Everything stays on this iPhone">
+      <Group title="Sync" footer={sync.on ? sync.problem : 'Off. Everything stays on this iPhone'}>
+        {sync.on
+          ? [<Row key="now" title="Sync now" accent value={time ? `Last ${time}` : undefined} onPress={() => { syncNow(); }} />,
+            <Row key="off" title="Turn off" accent onPress={turnOff} />]
+          : <Row title="Turn on" accent onPress={turnOn} />}
+      </Group>
+      <Group title="Data">
         <Row title="Export backup" accent onPress={exportBackup} />
         <Row title="Import backup" accent onPress={importBackup} />
       </Group>

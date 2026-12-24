@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
-import { useState } from 'react';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as f from '../format.ts';
@@ -15,7 +15,10 @@ import { ExercisePicker } from './ExerciseList';
 const planRest = () => { scheduleRest(getData().restEnd).catch(() => {}); };
 
 export function WorkoutSheet({ close }: { close: () => void }) {
-  useKeepAwake();
+  useEffect(() => {
+    activateKeepAwakeAsync('workout').catch(() => {});
+    return () => { deactivateKeepAwake('workout').catch(() => {}); };
+  }, []);
   const workout = useData().active;
   /** 'add' or the id of the entry to swap. */
   const [picking, setPicking] = useState<string>();
