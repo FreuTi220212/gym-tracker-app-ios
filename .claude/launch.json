@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "gym-web",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["D:/_ai/gym-tracker-app-ios/node_modules/expo/bin/cli", "start", "D:/_ai/gym-tracker-app-ios", "--web", "--port", "8093"],
+      "port": 8093
+    }
+  ]
+}

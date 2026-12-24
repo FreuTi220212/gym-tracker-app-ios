@@ -2,54 +2,48 @@ name: build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", ".claude/**"]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: build-${{ github.ref }}
+  cancel-in-progress: true
 env:
-  VERSION: 1.0.${{ github.run_number }}
+  VERSION: 1.1.${{ github.run_number }}
 jobs:
-  # Unit tests, UI tests and the IPA run at the same time. Only if all pass, a release is made.
   test:
-    runs-on: macos-26-intel
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [GymTrackerTests, GymTrackerUITests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - run: bash tools/generate-project.sh
-      - name: Test
-        run: |
-          set -o pipefail
-          SIM=$(xcrun simctl list devices available -j | python3 tools/pick-simulator.py)
-          xcrun simctl boot "$SIM" || true
-          xcodebuild test -project GymTracker.xcodeproj -scheme GymTracker -only-testing:${{ matrix.suite }} \
-            -destination "id=$SIM" -derivedDataPath build/dd -resultBundlePath build/tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO | grep -E "error:|Test Case|\*\*|failed"
-      - name: Screenshots
-        if: always() && matrix.suite == 'GymTrackerUITests'
-        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path shots || true
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.suite == 'GymTrackerUITests'
-        with: {name: screenshots, path: shots, if-no-files-found: ignore}
+      - uses: actions/setup-node@v5
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
   ipa:
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-      - run: bash tools/generate-project.sh
-      - run: |
+      - uses: actions/setup-node@v5
+        with: {node-version: 24, cache: npm}
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the Xcode project
+        run: |
+          node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json'));a.expo.version=process.env.VERSION;a.expo.ios.buildNumber='${{ github.run_number }}';fs.writeFileSync('app.json',JSON.stringify(a))"
+          CI=1 npx expo prebuild --platform ios
+      - name: Build without signing
+        run: |
           set -o pipefail
-          xcodebuild build -project GymTracker.xcodeproj -scheme GymTracker -configuration Release \
+          xcodebuild -version
+          xcodebuild build -workspace ios/Gym.xcworkspace -scheme Gym -configuration Release \
             -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build/dd \
-            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | grep -E "error:|\*\*"
-          mkdir -p build/Payload
-          cp -R build/dd/Build/Products/Release-iphoneos/GymTracker.app build/Payload/
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tee build.log | grep -E "error:|\*\*" || { tail -60 build.log; exit 1; }
+          APP=build/dd/Build/Products/Release-iphoneos/Gym.app
+          test -s "$APP/main.jsbundle"
+          mkdir -p build/Payload && cp -R "$APP" build/Payload/
           (cd build && zip -qry GymTracker.ipa Payload)
       - uses: actions/upload-artifact@v4
         with: {name: ipa, path: build/GymTracker.ipa}
@@ -57,12 +51,10 @@ jobs:
     needs: [test, ipa]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with: {name: ipa}
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 tools/make-source.py "$VERSION" "${{ github.run_number }}" "${{ github.repository }}" GymTracker.ipa > apps.json
-          gh release create "v$VERSION" GymTracker.ipa apps.json --title "v$VERSION" \
-            --notes "Unsigned IPA for SideStore" --target "$GITHUB_SHA"
+          gh release create "v$VERSION" GymTracker.ipa --repo "${{ github.repository }}" --title "v$VERSION" \
+            --notes "Unsigned IPA, install with Sideloadly" --target "$GITHUB_SHA"

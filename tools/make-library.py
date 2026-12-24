@@ -1,4 +1,4 @@
-"""Build App/exercises.json from free-exercise-db (Unlicense / public domain).
+"""Build src/exercises.json from free-exercise-db (Unlicense / public domain).
 
 Usage: python tools/make-library.py path/to/dist/exercises.json
 Source: https://github.com/yuhonas/free-exercise-db
@@ -23,6 +23,6 @@ out = [
     for x in source
 ]
 out.sort(key=lambda x: x["name"].lower())
-with open("App/exercises.json", "w", encoding="utf-8", newline="\n") as f:
+with open("src/exercises.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
 print(len(out), "exercises")
