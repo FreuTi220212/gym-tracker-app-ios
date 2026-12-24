@@ -30,6 +30,6 @@ Repo: `FreuTi220212/gym-tracker-app-ios` (public, so macOS runners are free). Ne
 
 No Mac here: push to `main`, Actions runs unit tests, the UI flow and the IPA build in parallel, then makes a release `v1.0.<run>`
 with `GymTracker.ipa` and `apps.json` (SideStore source, so SideStore shows updates). Screenshots of the UI flow: artifact `screenshots`.
-The Xcode project is generated from `project.yml` (XcodeGen) and not committed. Commits use the GitHub noreply address.
+Runners are `macos-26-intel` (free for public repos; the arm64 pool was congested). The Xcode project is generated from `project.yml` (XcodeGen, `tools/generate-project.sh`) and not committed. Commits use the GitHub noreply address.
 
 SideStore source: `https://github.com/FreuTi220212/gym-tracker-app-ios/releases/latest/download/apps.json`
