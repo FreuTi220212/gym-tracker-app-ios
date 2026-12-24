@@ -78,7 +78,7 @@ export const volume = (w: Workout) => doneSetsOf(w).reduce((sum, s) => sum + (s.
 
 /** Every word must appear in the name, another name, muscle or equipment, in any order ("press dumbbell"). */
 export function matches(e: Exercise, query: string, aliases: string[] = []): boolean {
-  const plain = (text: string) => text.toLowerCase().replaceAll('-', ' ');
+  const plain = (text: string) => text.toLowerCase().replace(/['’]/g, '').replace(/[^\p{L}\p{N}/]+/gu, ' ').trim();
   const text = plain(`${e.name} ${e.muscle} ${e.equipment} ${aliases.join(' ')}`);
   return plain(query).split(/\s+/).every(word => text.includes(word));
 }
@@ -330,7 +330,7 @@ export function seed(library: LibraryItem[]): AppData {
 }
 
 /** Raise it when `tools/make-library.py` adds exercises, and give those the new number as `since`. */
-export const LIBRARY = 2;
+export const LIBRARY = 3;
 
 /**
  * Adds the exercises of a newer library to existing data, once. If another device already brought some of them over the sync,

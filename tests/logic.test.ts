@@ -38,12 +38,14 @@ test('other names are found', () => {
   };
   assert.ok(found('machine reverse fly').includes('Reverse Pec Deck'));
   assert.ok(found('tricep pushdown').includes('Triceps Pushdown'));
+  assert.ok(found('Hip Adductor (Machine)').includes('Machine Hip Adduction'));
+  assert.ok(found("captain's chair").length === 2 && found('captains chair').length === 2);
   assert.ok(found('bayesian curl').length > 0);
 });
 
 test('old data gets the new exercises once', () => {
   const all = seed();
-  const isNew = new Set(library.filter(i => i.since === 2).map(i => i.id));
+  const isNew = new Set(library.filter(i => i.since).map(i => i.id));
   const old: m.AppData = { ...all, library: undefined, exercises: all.exercises.filter(e => !isNew.has(e.id)).slice(1) };
   const next = m.addNewDefaults(old, library);
   assert.equal(next.exercises.length, all.exercises.length - 1); // the deleted one stays deleted

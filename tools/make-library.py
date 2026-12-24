@@ -23,15 +23,36 @@ ALIASES = {
     "Incline Machine Chest Press": ["Incline Machine Bench Press"],
     "Machine Shoulder (Military) Press": ["Machine Shoulder Press"],
     "Leg Press": ["Sled Leg Press"],
-    "Machine Neutral Row": ["Machine Row"],
     "Machine Triceps Extension": ["Tricep Extension"],
     "Triceps Pushdown": ["Tricep Pushdown"],
-    "Cable Rope Overhead Triceps Extension": ["Cable Overhead Tricep Extension"],
     "Barbell Bench Press - Medium Grip": ["Supine Bench Press", "Flat Bench Press"],
     "Single-Leg Leg Extension": ["Single Leg Extension"],
-    "Flat Bench Lying Leg Raise": ["Lying Leg Raise"],
     "Standing Calf Raises": ["Machine Calf Raise"],
+    "Machine Pec Fly": ["Chest Fly"],
+    "Machine Neutral Row": ["Seated Row (Machine)", "Machine Row"],
+    "Lying Leg Curls": ["Lying Leg Curl (Machine)"],
+    "Machine Hip Adduction": ["Hip Adductor (Machine)"],
+    "Machine Hip Abduction": ["Hip Abductor (Machine)"],
+    "Cable Bar Pushdown": ["Triceps Pushdown (Cable - Straight Bar)"],
+    "Cable Rope Overhead Triceps Extension": ["Cable Overhead Tricep Extension", "Triceps Extension (Cable)"],
+    "Standing Dumbbell Reverse Curl": ["Reverse Curl (Dumbbell)", "Reverse DB Curl"],
+    "Seated Dumbbell Curl": ["Seated Biceps Curl"],
+    "Dip Machine": ["Triceps Dip Machine"],
+    "Assisted Dip Machine": ["Triceps Dip (Assisted)"],
+    "Flat Bench Lying Leg Raise": ["Lying Leg Raise", "Flat Leg Raise"],
+    "Standing Biceps Cable Curl": ["Bicep Curl (Cable)"],
+    "Standing Palms-Up Barbell Behind The Back Wrist Curl": ["Behind the Back Forearm Curl"],
+    "Side Leg Raises": ["Lying Hip Abduction", "Lying Abductor Raise"],
+    "Dumbbell Seated Overhead Tricep Extension": ["Single Arm Overhead Triceps Extension"],
 }
+# In neither database: name, muscle, secondary, equipment, other names, library version.
+OWN = [
+    ("Machine Overhead Triceps Extension", "Triceps", [], "Machine", ["Triceps Overhead Machine"], 3),
+    ("Machine Lat Pulldown", "Lats", ["Biceps", "Middle back"], "Machine", ["Lat Pulldown (Machine)", "Plate Loaded Lat Pulldown"], 3),
+    ("Captain's Chair Leg Raise", "Abdominals", [], "Other", ["Leg Raise (Captain's Chair)"], 3),
+    ("Lying Hip Adduction", "Adductors", [], "Body only", ["Lying Adductor Raise", "Side-Lying Hip Adduction"], 3),
+    ("Reverse Grip Concentration Curl", "Biceps", ["Forearms"], "Dumbbell", [], 3),
+]
 
 
 def words(name):
@@ -84,6 +105,13 @@ for x in load(sys.argv[2])["exercises"]:
     out.append(item)
     known[words(item["name"])] = item
 
+for name, main, secondary, equipment, more, since in OWN:
+    assert words(name) not in known, name
+    out.append({
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, "own/" + name)).upper(), "name": name, "muscle": main, "secondary": secondary,
+        "equipment": equipment, "steps": [], "aliases": more, "since": since,
+    })
+
 for name, more in ALIASES.items():
     item = next(x for x in out if x["name"] == name)
     item["aliases"] = item.get("aliases", []) + more
@@ -95,4 +123,4 @@ for x in out:
 out.sort(key=lambda x: x["name"].lower())
 with open("src/exercises.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-print(len(out), "exercises,", sum("since" in x for x in out), "from MoveKit")
+print(len(out), "exercises,", sum(x.get("since") == 2 for x in out), "from MoveKit,", len(OWN), "own")
