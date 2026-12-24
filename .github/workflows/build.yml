@@ -1,0 +1,57 @@
+name: build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+      - name: Test
+        run: |
+          set -o pipefail
+          SIM=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          ios = sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])),
+                       key=lambda k: [int(n) for n in k.split('iOS-')[1].split('-')])
+          print(next(x['udid'] for x in d[ios[-1]] if 'iPhone' in x['name']))")
+          xcodebuild test -project GymTracker.xcodeproj -scheme GymTracker \
+            -destination "id=$SIM" -derivedDataPath build/dd -resultBundlePath build/tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO | grep -E "error:|warning: .*swift|Test Case|\*\*|failed" 
+      - name: Screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/tests.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: screenshots, path: shots, if-no-files-found: ignore}
+      - name: Build IPA
+        run: |
+          set -o pipefail
+          xcodebuild build -project GymTracker.xcodeproj -scheme GymTracker -configuration Release \
+            -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build/dd \
+            MARKETING_VERSION=$VERSION CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO | grep -E "error:|\*\*"
+          mkdir -p build/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/GymTracker.app build/Payload/
+          (cd build && zip -qry GymTracker.ipa Payload)
+      - name: Release
+        run: |
+          python3 tools/make-source.py "$VERSION" "${{ github.run_number }}" "${{ github.repository }}" build/GymTracker.ipa > build/apps.json
+          gh release create "v$VERSION" build/GymTracker.ipa build/apps.json --title "v$VERSION" \
+            --notes "Unsigned IPA for SideStore" --target "$GITHUB_SHA"
