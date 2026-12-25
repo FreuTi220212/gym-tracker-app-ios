@@ -45,6 +45,8 @@ ALIASES = {
     "Side Leg Raises": ["Lying Hip Abduction", "Lying Abductor Raise"],
     "Dumbbell Seated Overhead Tricep Extension": ["Single Arm Overhead Triceps Extension"],
 }
+# Cardio of both databases that is still counted in reps. All other cardio is logged as distance and time.
+REPS = {"Burpees", "Burpee", "Jumping Jacks", "Jumping Jack", "Mountain Climber", "Squat Thrusts", "Suspension Burpee"}
 # In neither database: name, muscle, secondary, equipment, other names, library version.
 OWN = [
     ("Machine Overhead Triceps Extension", "Triceps", [], "Machine", ["Triceps Overhead Machine"], 3),
@@ -73,6 +75,7 @@ def load(path):
         return json.load(f)
 
 
+cardio = set()
 out = [
     {
         "id": str(uuid.uuid5(uuid.NAMESPACE_URL, "free-exercise-db/" + x["id"])).upper(),
@@ -84,6 +87,7 @@ out = [
     }
     for x in load(sys.argv[1])
 ]
+cardio.update(x["name"].strip() for x in load(sys.argv[1]) if x["category"] == "cardio")
 known = {words(x["name"]): x for x in out}
 for x in load(sys.argv[2])["exercises"]:
     names = [x["name"].strip(), *(a.strip() for a in x["aliases"] or [])]
@@ -103,6 +107,8 @@ for x in load(sys.argv[2])["exercises"]:
         "since": 2,
     }
     out.append(item)
+    if "Cardio" in (x["movementPattern"] or []):
+        cardio.add(item["name"])
     known[words(item["name"])] = item
 
 for name, main, secondary, equipment, more, since in OWN:
@@ -123,4 +129,8 @@ for x in out:
 out.sort(key=lambda x: x["name"].lower())
 with open("src/exercises.json", "w", encoding="utf-8", newline="\n") as f:
     json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+with open("src/cardio.ts", "w", encoding="utf-8", newline="\n") as f:
+    rows = "".join(f"  '{x['id']}', // {x['name']}\n" for x in out if x["name"] in cardio - REPS)
+    f.write("/** Made by tools/make-library.py: library exercises that are logged as distance and time. */\n")
+    f.write("export const CARDIO = new Set([\n" + rows + "]);\n")
 print(len(out), "exercises,", sum(x.get("since") == 2 for x in out), "from MoveKit,", len(OWN), "own")

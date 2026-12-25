@@ -1,8 +1,9 @@
 import * as Notifications from 'expo-notifications';
 
+/** While the app is open `chime.ts` makes the sound. */
 Notifications.setNotificationHandler({
   handleNotification: async () =>
-    ({ shouldShowBanner: true, shouldShowList: false, shouldPlaySound: true, shouldSetBadge: false }),
+    ({ shouldShowBanner: true, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
 });
 
 const identifier = 'rest';

@@ -46,12 +46,12 @@ function pair() {
   a.sync(); b.sync();
   return { server, a, b };
 }
-const names = (p: Phone) => p.d.templates.map(t => t.name).join();
+const names = (p: Phone) => m.templatesAt(p.d, p.d.gyms[0].id).map(t => t.name).join();
 const shared = ({ d }: Phone) => JSON.stringify([d.gyms, d.templates, d.exercises, d.workouts]);
 function train(d: m.AppData) {
   d = m.startWorkout(d, d.templates[0]);
   const entry = d.active!.entries[0];
-  return m.finishWorkout(m.toggleSet(d, entry.id, entry.sets[0].id));
+  return m.finishWorkout(m.toggleSet(m.changeSet(d, entry.id, entry.sets[0].id, { reps: 8 }), entry.id, entry.sets[0].id));
 }
 
 test('a second device gets everything, without doubled defaults', () => {
@@ -130,13 +130,14 @@ test('two devices deleting different gyms never end without a gym or with hidden
   const { a, b } = pair();
   const [g1, g2, g3] = a.d.gyms;
   a.d = m.deleteGym(m.deleteGym(a.d, g1.id), g2.id);
-  b.d = m.deleteGym(m.saveTemplate(b.d, { ...b.d.templates[0], gymID: g1.id }), g3.id);
+  b.d = m.deleteGym(m.saveTemplate(b.d, { ...b.d.templates[0], name: 'Changed' }), g3.id);
   for (let i = 0; i < 3; i++) { a.sync(); b.sync(); }
   const gyms = (p: Phone) => p.d.gyms.map(g => g.id).sort();
   assert.deepEqual(gyms(a), gyms(b));
   assert.ok(a.d.gyms.length >= 1);
   assert.ok(a.d.gyms.some(g => g.id === a.d.selectedGymID) && b.d.gyms.some(g => g.id === b.d.selectedGymID));
-  assert.equal(m.templatesAt(b.d, b.d.selectedGymID).length, 3);
+  assert.ok(b.d.templates.length > 0 && b.d.templates.every(t => b.d.gyms.some(g => g.id === t.gymID)));
+  assert.deepEqual(a.d.templates, b.d.templates);
 });
 
 test('answers that are not gym data are refused, the running workout is not sent', () => {

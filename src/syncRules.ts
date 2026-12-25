@@ -3,7 +3,7 @@
  * every record as the server has it (`base`), so changes and deletions are found by comparing. No screen has to know about the sync.
  * The app's default templates and exercises are records like all others. The running workout and the chosen gym stay on the device.
  */
-import { byName, decode, type AppData } from './model.ts';
+import { byName, decode, mainGym, perGym, type AppData } from './model.ts';
 
 const KINDS = ['gyms', 'templates', 'exercises', 'workouts'] as const;
 type Kind = (typeof KINDS)[number];
@@ -94,10 +94,13 @@ export function join(d: AppData, answer: Answer, isDefault: (exerciseID: string)
   };
   const move = <T extends { gymID: string }>(w: T): T => ({ ...w, gymID: gymID(w.gymID) ?? w.gymID });
   const add = <T extends Item>(remote: T[], local: T[]): T[] => [...remote, ...local.filter(x => !remote.some(r => r.id === x.id))];
+  const byGym = <V>(all: Record<string, V>): Record<string, V> =>
+    Object.fromEntries(Object.entries(all).flatMap(([id, value]) => { const to = gymID(id); return to ? [[to, value]] : []; }));
   const own = d.exercises.filter(e => !isDefault(e.id)).map(e => ({
     ...e,
     gymIDs: e.gymIDs.map(gymID).filter(id => id !== undefined),
-    notes: Object.fromEntries(Object.entries(e.notes).flatMap(([id, note]) => { const to = gymID(id); return to ? [[to, note]] : []; })),
+    notes: byGym(e.notes),
+    ...(e.rests ? { rests: byGym(e.rests) } : {}),
   }));
   // The exercises of the server may be from an older library, so `library` starts again.
   const data = checked({ ...d, library: undefined, active: d.active && move(d.active), selectedGymID: gymID(d.selectedGymID) ?? '' }, {
@@ -111,15 +114,12 @@ function checked(d: AppData, lists: Partial<AppData>): AppData {
   const next = { ...d, ...lists };
   if (next.gyms.length === 0) next.gyms = d.gyms;
   const known = new Set(next.gyms.map(g => g.id));
-  if (!known.has(next.selectedGymID)) next.selectedGymID = next.gyms[0]?.id ?? '';
-  next.templates = next.templates.map(t => {
-    if (!t.gymID || known.has(t.gymID)) return t;
-    const { gymID: _, ...rest } = t;
-    return rest;
-  });
+  if (!known.has(next.selectedGymID)) next.selectedGymID = mainGym(next)?.id ?? '';
+  // Another device deleted the gym while this one changed its template: keep it at the main gym.
+  next.templates = next.templates.map(t => (!t.gymID || known.has(t.gymID) ? t : { ...t, gymID: mainGym(next).id }));
   next.exercises = byName(next.exercises);
   decode(JSON.stringify(next));
-  return next;
+  return perGym(next);
 }
 
 /** The code from the laptop: "<https address>#<key>". */

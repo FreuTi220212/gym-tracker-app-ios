@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import library from './exercises.json';
-import { addNewDefaults, decode, seed, type AppData, type LibraryItem } from './model.ts';
+import { addNewDefaults, decode, perGym, seed, type AppData, type LibraryItem } from './model.ts';
 import * as storage from './storage';
 
 const FILE = 'gym-data.json';
@@ -21,7 +21,7 @@ function load(): AppData {
   const raw = storage.read(FILE);
   if (raw === undefined) return fresh();
   try {
-    const saved = decode(raw);
+    const saved = perGym(decode(raw));
     loadedFromFile = true;
     return saved;
   } catch {
@@ -76,7 +76,7 @@ export const addDefaults = () => update(d => addNewDefaults(d, library as Librar
 /** Replaces everything. The current state is kept in a separate file first. */
 export function restore(next: AppData) {
   storage.write('gym-data-before-import.json', JSON.stringify(data));
-  update(() => next);
+  update(() => perGym({ ...next, draft: undefined }));
   save();
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconButton, Title } from '../ui';
+import { IconButton, Title, Present } from '../ui';
 import { ExerciseDetail } from './ExerciseDetail';
 import { ExerciseList, NewExercise } from './ExerciseList';
 
@@ -12,8 +12,8 @@ export function ExercisesScreen() {
       <ExerciseList query={query} setQuery={setQuery} onPress={setOpen} header={
         <Title text="Exercises" right={<IconButton name="add" label="New exercise" glass onPress={() => setCreating(true)} />} />
       } />
-      {open && <ExerciseDetail id={open} close={() => setOpen(undefined)} />}
-      {creating && <NewExercise name={query} close={() => setCreating(false)} />}
+      <Present>{open && <ExerciseDetail id={open} close={() => setOpen(undefined)} />}</Present>
+      <Present>{creating && <NewExercise name={query} close={() => setCreating(false)} />}</Present>
     </>
   );
 }

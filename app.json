@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "backgroundColor": "#000000",
+    "backgroundColor": "#0e0e10",
     "platforms": [
       "ios",
       "web"
@@ -22,7 +22,8 @@
     "plugins": [
       "expo-sharing",
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ]
   }
 }
